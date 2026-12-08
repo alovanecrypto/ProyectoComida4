@@ -1754,6 +1754,13 @@ $("#heroSearch").addEventListener("focus", () => {
   showView("search");
   setTimeout(() => $("#searchInput").focus(), 50);
 });
+$("#brandHome").addEventListener("click", () => {
+  document.querySelectorAll(".screen.open").forEach((screen) =>
+    closeScreen(screen),
+  );
+  showView("home");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 $("#homeBranch").addEventListener("click", () => showView("places"));
 
 function openScreen(id) {

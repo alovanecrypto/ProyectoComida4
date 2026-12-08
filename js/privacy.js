@@ -115,6 +115,10 @@
     status = document.getElementById("cookieChoiceStatus");
   function label() {
     const value = localStorage.getItem(choice);
+    document.body.classList.toggle(
+      "cookie-choice-made",
+      value === "accepted" || value === "rejected",
+    );
     status.textContent =
       value === "accepted"
         ? "Preferencias aceptadas."
