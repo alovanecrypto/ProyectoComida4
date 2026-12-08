@@ -11,9 +11,9 @@
   "theme_color": "#d62828",
   "icons": [
     {
-      "src": "/img/tiza-food-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/img/tiza-food-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]

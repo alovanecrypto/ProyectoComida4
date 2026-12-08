@@ -11,13 +11,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="img/tiza-food-icon.svg" />
+    <link rel="apple-touch-icon" href="img/tiza-food-icon.jpg" />
     <title>Tiza Food | Comida rápida en Tizayuca</title>
     <script src="js/server-entry.js?v=20261106-security"></script>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d62828'/%3E%3Ctext x='50' y='62' text-anchor='middle' font-family='Arial' font-weight='bold' font-size='38' fill='white'%3ETF%3C/text%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="img/tiza-food-icon.jpg" type="image/jpeg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -866,7 +863,12 @@
       <p id="restaurantStatus" class="restaurant-status" role="status"></p>
 
       <header class="topbar">
-        <div class="brand">
+        <button
+          id="brandHome"
+          class="brand"
+          type="button"
+          aria-label="Ir al inicio de Tiza Food"
+        >
           <svg class="brand-logo" viewBox="0 0 100 100" aria-hidden="true">
             <rect width="100" height="100" rx="22" fill="#d62828" />
             <ellipse
@@ -900,7 +902,7 @@
             />
           </svg>
           <span class="brand-name">Tiza Food</span>
-        </div>
+        </button>
         <div class="top-actions">
           <button
             id="btnNotifications"
