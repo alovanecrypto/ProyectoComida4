@@ -95,14 +95,21 @@ module.exports = function receipts(
   }
 
   function enqueue(order, user) {
-    if (
-      user.role !== "cliente" ||
-      user.authProvider !== "firebase" ||
-      !user.emailVerified
-    )
+    // La ruta de pedidos ya exige una sesión autenticada de cliente. No
+    // condicionamos el ticket a copias históricas de los metadatos de
+    // Firebase: al migrar o restaurar un perfil esos campos pueden no estar
+    // presentes aunque el correo de la sesión sí sea válido.
+    if (user.role !== "cliente") return;
+    const email = String(user.email || "").trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      order.receiptJob = {
+        state: "failed",
+        lastError: "El pedido no tiene un correo válido para enviar el ticket.",
+      };
       return;
+    }
     order.receiptJob = enabled
-      ? queue(order, user.email, user.name)
+      ? queue(order, email, user.name)
       : { state: "unconfigured" };
   }
 
