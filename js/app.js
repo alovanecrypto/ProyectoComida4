@@ -3554,15 +3554,12 @@ function updateTracking() {
       money(fee) +
       " · Reembolso: " +
       money(refund);
-    if (o.walletApplied > 0)
+    if (Number.isFinite(o.walletRefund))
       $("#trSub").textContent =
         "Cargo por cancelación: " +
         money(fee) +
-        " · Saldo restituido: " +
-        money(o.walletRestored || 0) +
-        (o.cashCancellationFeeDue > 0
-          ? " · Cargo pendiente en efectivo: " + money(o.cashCancellationFeeDue)
-          : "");
+        " · Saldo a favor abonado: " +
+        money(o.walletRefund);
     $("#trBar").style.width = "0%";
   } else {
     const hero = $("#trEmoji");
@@ -3835,7 +3832,12 @@ async function cancelarPedido(folio) {
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
-      if (result.order) Object.assign(pedido, result.order);
+      if (result.order) {
+        Object.assign(pedido, result.order);
+        if (Number.isFinite(result.order.walletBalanceAfter))
+          $("#clientWalletBalance").textContent =
+            "Saldo a favor: " + money(result.order.walletBalanceAfter);
+      }
     } catch (err) {
       toast(err.message);
       await syncClientData();
@@ -3850,9 +3852,10 @@ async function cancelarPedido(folio) {
   save("tizafood_orders", state.orders);
 
   toast(
-    pedido.walletApplied > 0
-      ? "Cancelado · Saldo restituido: " + money(pedido.walletRestored || 0)
-      : "Cancelado · cargo 20% " + money(fee) + " · reembolso " + money(refund),
+    "Cancelado · Saldo a favor abonado: " +
+      money(
+        Number.isFinite(pedido.walletRefund) ? pedido.walletRefund : refund,
+      ),
   );
   renderOrders();
   if (trackFolio === folio) {

@@ -221,6 +221,7 @@ module.exports = function support(
     send,
     readBody,
     readDB,
+    writeDB = () => {},
     current,
     dataDir = path.join(root, "data"),
     fetcher = (...args) => fetch(...args),
@@ -420,14 +421,15 @@ module.exports = function support(
         if (
           !Number.isSafeInteger(entry.amountCents) ||
           entry.amountCents < 0 ||
-          !["spend", "restore"].includes(entry.type)
+        !["spend", "restore", "cancel_credit"].includes(entry.type)
         )
           fail(
             500,
             "No se pudo validar el historial de saldo. Se conservan los datos.",
           );
         if (entry.type === "spend") spent += entry.amountCents;
-        else restored += entry.amountCents;
+        else if (entry.type === "restore") restored += entry.amountCents;
+        else credit += entry.amountCents;
       }
     const balance = credit + restored - spent;
     if (!Number.isSafeInteger(balance) || balance < 0)
@@ -524,6 +526,89 @@ module.exports = function support(
     order.walletRestored = restored / 100;
     order.walletCancellationFee = Math.min(paid, fee) / 100;
     order.cashCancellationFeeDue = Math.max(0, fee - paid) / 100;
+  }
+  function cancellationRefundCents(order) {
+    const cents = Math.round(Number(order?.refund) * 100);
+    if (!Number.isSafeInteger(cents) || cents <= 0)
+      fail(500, "No se pudo calcular el saldo de la cancelación.");
+    return cents;
+  }
+  function cancellationCredits(db, owner, folio) {
+    return (db.walletTransactions || [])
+      .filter(
+        (entry) =>
+          entry.owner === owner &&
+          entry.orderFolio === folio &&
+          ["restore", "cancel_credit"].includes(entry.type),
+      )
+      .reduce((sum, entry) => sum + entry.amountCents, 0);
+  }
+  function creditCancellation(db, user, previous, order) {
+    if (
+      !previous ||
+      previous.cancelled ||
+      !order.cancelled ||
+      previous.owner !== user.email
+    )
+      return;
+    const refundCents = cancellationRefundCents(order);
+    const credited = cancellationCredits(db, user.email, order.folio);
+    const pending = Math.max(0, refundCents - credited);
+    if (pending) {
+      db.walletTransactions = [
+        ...(db.walletTransactions || []),
+        {
+          type: "cancel_credit",
+          simulation: true,
+          source: "order-cancellation",
+          owner: user.email,
+          orderFolio: order.folio,
+          amountCents: pending,
+          at: new Date().toISOString(),
+        },
+      ];
+    }
+    order.walletRefund = refundCents / 100;
+    order.walletCreditAdded = pending / 100;
+    order.walletBalanceAfter = wallet(db, user).balance;
+  }
+  function reconcileCancellationCredits() {
+    const db = readDB();
+    let changed = false;
+    for (const order of db.orders || []) {
+      if (
+        !order.cancelled ||
+        order.status !== "Cancelado" ||
+        typeof order.owner !== "string" ||
+        !/^\S+@\S+\.\S+$/.test(order.owner)
+      )
+        continue;
+      let refundCents;
+      try {
+        refundCents = cancellationRefundCents(order);
+      } catch {
+        continue;
+      }
+      const credited = cancellationCredits(db, order.owner, order.folio);
+      const pending = Math.max(0, refundCents - credited);
+      if (!pending) continue;
+      db.walletTransactions = [
+        ...(db.walletTransactions || []),
+        {
+          type: "cancel_credit",
+          simulation: true,
+          source: "cancellation-reconciliation-v1",
+          owner: order.owner,
+          orderFolio: order.folio,
+          amountCents: pending,
+          at: new Date().toISOString(),
+        },
+      ];
+      order.walletRefund = refundCents / 100;
+      order.walletCreditAdded = pending / 100;
+      changed = true;
+    }
+    if (changed) writeDB(db);
   }
   const customer = (req) => {
     const user = current(req);
@@ -1144,7 +1229,16 @@ module.exports = function support(
     return true;
   }
   reconcileLegacyWalletCredits();
-  return { handler, discount, redeem, walletQuote, spendWallet, restoreWallet };
+  reconcileCancellationCredits();
+  return {
+    handler,
+    discount,
+    redeem,
+    walletQuote,
+    spendWallet,
+    restoreWallet,
+    creditCancellation,
+  };
 };
 module.exports.photo = photo;
 module.exports.amounts = amounts;

@@ -214,6 +214,7 @@ const support = require("./js/support")(__dirname, {
   send,
   readBody,
   readDB,
+  writeDB,
   current: access.current,
   dataDir: DATA_DIR,
 });
@@ -469,7 +470,7 @@ async function api(req, res, url) {
     if (!previous) {
       Object.assign(order, walletPayment, { useWallet: b.useWallet === true });
       support.spendWallet(db, customer, order);
-    } else support.restoreWallet(db, customer, previous, order);
+    } else support.creditCancellation(db, customer, previous, order);
     if (!previous) {
       support.redeem(db, customer, order);
       FoodManagement.rememberPurchase(db, customer);
