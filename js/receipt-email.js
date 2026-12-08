@@ -249,6 +249,28 @@ module.exports = function receipts(
     kick();
     return queued;
   }
+  function recoverRecentMissing() {
+    if (!enabled) return 0;
+    const db = readDB();
+    let queued = 0;
+    const cutoff = Date.now() - 48 * 3600000;
+    for (const order of db.orders || []) {
+      if (
+        order.receiptJob ||
+        order.cancelled ||
+        order.status === "Cancelado" ||
+        !Number.isFinite(Number(order.ts)) ||
+        Number(order.ts) < cutoff
+      )
+        continue;
+      const email = String(order.owner || "").trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) continue;
+      order.receiptJob = queue(order, email);
+      queued++;
+    }
+    if (queued) writeDB(db);
+    return queued;
+  }
   return {
     enqueue,
     flush,
@@ -267,6 +289,7 @@ module.exports = function receipts(
     },
     start() {
       if (enabled) {
+        recoverRecentMissing();
         kick();
         setInterval(kick, 30000).unref();
       }
