@@ -468,7 +468,9 @@
       "</td></tr></tbody></table>";
     const email = await request("admin/receipts/status");
     el("receiptReportStatus").textContent = email.configured
-      ? "Tickets aceptados: " +
+      ? "Correo: " +
+        (email.provider || "Configurado") +
+        " · Tickets aceptados: " +
         (email.accepted || 0) +
         " · Pendientes: " +
         (email.pending || 0) +

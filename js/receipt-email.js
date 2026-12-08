@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const nodemailer = require("nodemailer");
 const receiptPdf = require("./receipt-pdf");
 
 function configuration(root) {
@@ -8,15 +9,22 @@ function configuration(root) {
   const file = path.join(root, ".env");
   if (fs.existsSync(file)) {
     for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-      const match = line.match(
-        /^\s*(RESEND_API_KEY|TIZA_RECEIPT_FROM)\s*=\s*(.*?)\s*$/,
-      );
+      const match = line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
       if (match) values[match[1]] = match[2].replace(/^(['"])(.*)\1$/, "$2");
     }
   }
+  const get = (name) => process.env[name] || values[name] || "";
+  const smtpPort = Number(get("TIZA_SMTP_PORT") || 465);
   return {
-    key: process.env.RESEND_API_KEY || values.RESEND_API_KEY || "",
-    from: process.env.TIZA_RECEIPT_FROM || values.TIZA_RECEIPT_FROM || "",
+    key: get("RESEND_API_KEY"),
+    from: get("TIZA_RECEIPT_FROM"),
+    smtp: {
+      host: get("TIZA_SMTP_HOST") || "smtp.gmail.com",
+      port: Number.isInteger(smtpPort) && smtpPort > 0 ? smtpPort : 465,
+      user: get("TIZA_SMTP_USER").trim(),
+      password: get("TIZA_SMTP_APP_PASSWORD"),
+      from: get("TIZA_SMTP_FROM").trim(),
+    },
   };
 }
 
@@ -76,10 +84,26 @@ function ticket(order, customerName) {
 
 module.exports = function receipts(
   root,
-  { readDB, writeDB, fetchEmail = (...args) => fetch(...args) },
+  { readDB, writeDB, fetchEmail = (...args) => fetch(...args), smtpTransport },
 ) {
   const config = configuration(root);
-  const enabled = Boolean(config.key && config.from);
+  const smtpEnabled = Boolean(config.smtp.user && config.smtp.password);
+  const provider = smtpEnabled
+    ? "smtp"
+    : config.key && config.from
+      ? "resend"
+      : "";
+  const enabled = Boolean(provider);
+  const mailer =
+    provider === "smtp"
+      ? smtpTransport ||
+        nodemailer.createTransport({
+          host: config.smtp.host,
+          port: config.smtp.port,
+          secure: config.smtp.port === 465,
+          auth: { user: config.smtp.user, pass: config.smtp.password },
+        })
+      : null;
   let running = false;
 
   function queue(order, email, customerName) {
@@ -144,7 +168,25 @@ module.exports = function receipts(
         writeDB(beforeSend);
       }
       try {
-        const response = await fetchEmail("https://api.resend.com/emails", {
+        if (provider === "smtp") {
+          const response = await mailer.sendMail({
+            from:
+              config.smtp.from || "Tiza Food <" + config.smtp.user + ">",
+            to: job.to,
+            subject: "Tu ticket de Tiza Food · " + order.folio,
+            text: job.text,
+            attachments: attachments?.map((attachment) => ({
+              filename: attachment.filename,
+              content: attachment.content,
+              encoding: "base64",
+              contentType: attachment.content_type,
+            })),
+          });
+          if (typeof response.messageId === "string" && response.messageId)
+            result = "accepted";
+        }
+        if (provider !== "smtp") {
+          const response = await fetchEmail("https://api.resend.com/emails", {
           method: "POST",
           headers: {
             Authorization: "Bearer " + config.key,
@@ -170,6 +212,7 @@ module.exports = function receipts(
               : typeof responseData.message === "string"
                 ? responseData.message.slice(0, 220)
                 : "Resend rechazó el envío del ticket.";
+        }
         }
       } catch {
         failure = "No se pudo contactar a Resend. Se reintentará automáticamente.";
@@ -281,6 +324,12 @@ module.exports = function receipts(
       const count = (state) => jobs.filter((job) => job?.state === state).length;
       return {
         configured: enabled,
+        provider:
+          provider === "smtp"
+            ? "Gmail SMTP"
+            : provider === "resend"
+              ? "Resend"
+              : "No configurado",
         pending: count("pending"),
         accepted: count("accepted"),
         failed: count("failed"),
