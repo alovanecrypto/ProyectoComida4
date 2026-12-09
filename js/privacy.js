@@ -115,10 +115,14 @@
     status = document.getElementById("cookieChoiceStatus");
   function label() {
     const value = localStorage.getItem(choice);
+    const decided = value === "accepted" || value === "rejected";
     document.body.classList.toggle(
       "cookie-choice-made",
-      value === "accepted" || value === "rejected",
+      decided,
     );
+    // Al volver a abrir la app, conserva únicamente el acceso compacto a
+    // preferencias; el aviso completo sólo vuelve al tocar dicho acceso.
+    banner.classList.toggle("hidden", decided);
     status.textContent =
       value === "accepted"
         ? "Preferencias aceptadas."

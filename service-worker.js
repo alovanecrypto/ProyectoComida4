@@ -1,4 +1,4 @@
-const CACHE = "tiza-food-shell-v2";
+const CACHE = "tiza-food-shell-v3";
 const SHELL = [
   "/",
   "/index.html",

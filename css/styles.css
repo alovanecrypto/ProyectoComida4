@@ -4256,12 +4256,7 @@ button {
   flex-wrap: wrap;
 }
 .cookie-settings {
-  padding: 12px;
-  text-align: center;
-}
-.cookie-settings span {
-  display: block;
-  font-size: 0.8rem;
+  display: none;
 }
 @media (max-width: 500px) {
   .cookie-notice .btn {
@@ -4270,20 +4265,30 @@ button {
 }
 .cookie-settings {
   position: fixed;
-  bottom: 8px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
   left: 10px;
   z-index: 9999;
-  padding: 4px 10px;
+  padding: 6px 10px;
   background: #fffaf1;
-  border-radius: 12px;
+  border-radius: 999px;
   box-shadow: 0 2px 10px #0001;
+}
+.cookie-choice-made .cookie-settings {
+  display: block;
 }
 .cookie-settings .link-btn {
   font-size: 0.75rem;
   margin: 0;
+  white-space: nowrap;
 }
-.cookie-settings span {
-  font-size: 0.7rem;
+.cookie-choice-made .cookie-settings span,
+.cookie-choice-made .cookie-settings .privacy-settings-link {
+  display: none;
+}
+@media (min-width: 701px) {
+  .cookie-choice-made .cookie-settings {
+    bottom: 12px;
+  }
 }
 .privacy-auth-link,
 .privacy-settings-link {
