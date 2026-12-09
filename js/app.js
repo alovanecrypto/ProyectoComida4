@@ -1633,9 +1633,13 @@ $("#registerForm").addEventListener("submit", async (e) => {
     // El mismo flujo de Firebase se usa para clientes y personal. Así, un
     // dueño o empleado también puede terminar su verificación de correo antes
     // de crear la sesión, sin perder la validación de su rol en el servidor.
-    const result = await FoodEmail.authenticate(body, {
-      register: !authLogin,
-    });
+    const demoEmployee =
+      authLogin &&
+      staffLoginRole === "empleado" &&
+      body.username.toLowerCase() === "empleado@tizafood.local";
+    const result = demoEmployee
+      ? await FoodEmail.localAuthenticate(body)
+      : await FoodEmail.authenticate(body, { register: !authLogin });
     if (result.requiresNewLogin) {
       authLogin = true;
       renderAuthMode();

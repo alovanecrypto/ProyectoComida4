@@ -6,10 +6,20 @@ const { promisify } = require("node:util");
 const dataDir = process.env.TIZA_DATA_DIR
   ? path.resolve(process.env.TIZA_DATA_DIR)
   : path.join(__dirname, "../data");
-const file = path.join(dataDir, "staff.json");
+const file = path.join(dataDir, "staff.json"),
+  demoFile = path.join(__dirname, "../data/staff.example.json"),
+  readAccounts = (target) => {
+    const data = JSON.parse(fs.readFileSync(target, "utf8"));
+    return Array.isArray(data.accounts) ? data.accounts : [];
+  };
+// La cuenta de ejemplo sólo permite el panel de empleado. Está pensada para
+// la demostración escolar y sigue disponible aunque Render reinicie sus
+// archivos locales. Puede desactivarse con TIZA_DEMO_STAFF=0.
 const accounts = fs.existsSync(file)
-  ? JSON.parse(fs.readFileSync(file, "utf8")).accounts
-  : [];
+  ? readAccounts(file)
+  : process.env.TIZA_DEMO_STAFF !== "0" && fs.existsSync(demoFile)
+    ? readAccounts(demoFile)
+    : [];
 const derive = promisify(pbkdf2);
 const attempts = new Map();
 const find = (email) =>

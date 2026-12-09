@@ -206,5 +206,11 @@
     },
     true,
   );
-  window.FoodEmail = { authenticate, cancel };
+  async function localAuthenticate(body) {
+    const result = await api("login", body);
+    body.password = "";
+    el("rPassword").value = "";
+    return result;
+  }
+  window.FoodEmail = { authenticate, localAuthenticate, cancel };
 })();

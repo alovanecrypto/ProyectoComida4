@@ -1,0 +1,14 @@
+{
+  "accounts": [
+    {
+      "name": "Empleado de demostración",
+      "email": "empleado@tizafood.local",
+      "username": "empleado@tizafood.local",
+      "role": "empleado",
+      "authProvider": "local-staff",
+      "firebaseUid": "local-staff-empleado",
+      "salt": "282169cabc1c998b99c637b54c5d3ed8",
+      "passwordHash": "f223ce47b0378694ad6e893b02084676a4a70fd4a442b2c1c4dc93f398d591b9"
+    }
+  ]
+}
