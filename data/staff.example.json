@@ -9,6 +9,16 @@
       "firebaseUid": "local-staff-empleado",
       "salt": "282169cabc1c998b99c637b54c5d3ed8",
       "passwordHash": "f223ce47b0378694ad6e893b02084676a4a70fd4a442b2c1c4dc93f398d591b9"
+    },
+    {
+      "name": "Adrián · empleado de demostración",
+      "email": "adrian128lol@gmail.com",
+      "username": "adrian128lol@gmail.com",
+      "role": "empleado",
+      "authProvider": "local-staff",
+      "firebaseUid": "local-staff-adrian",
+      "salt": "8b89e530c631ffcf98fbe4ef3213158d",
+      "passwordHash": "4bd3bc1a35a0d00dd81a2478b00b6b52de3ceda10facf6e1797021811f407132"
     }
   ]
 }

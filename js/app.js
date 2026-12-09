@@ -1636,7 +1636,9 @@ $("#registerForm").addEventListener("submit", async (e) => {
     const demoEmployee =
       authLogin &&
       staffLoginRole === "empleado" &&
-      body.username.toLowerCase() === "empleado@tizafood.local";
+      ["empleado@tizafood.local", "adrian128lol@gmail.com"].includes(
+        body.username.toLowerCase(),
+      );
     const result = demoEmployee
       ? await FoodEmail.localAuthenticate(body)
       : await FoodEmail.authenticate(body, { register: !authLogin });
