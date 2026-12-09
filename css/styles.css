@@ -4278,9 +4278,6 @@ button {
   border-radius: 12px;
   box-shadow: 0 2px 10px #0001;
 }
-.cookie-choice-made .cookie-settings {
-  display: none;
-}
 .cookie-settings .link-btn {
   font-size: 0.75rem;
   margin: 0;
