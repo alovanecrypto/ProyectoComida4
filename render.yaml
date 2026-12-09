@@ -15,3 +15,5 @@ services:
       # No se publica en GitHub y su contraseña nunca se almacena aquí.
       - key: TIZA_OWNER_EMAIL
         sync: false
+      - key: TIZA_EMPLOYEE_EMAILS
+        sync: false

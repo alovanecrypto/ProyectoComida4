@@ -19,14 +19,22 @@ module.exports = function access(root, helpers) {
   const ownerEmail = String(process.env.TIZA_OWNER_EMAIL || "")
     .trim()
     .toLowerCase();
-  const configuredRole = (identity) =>
-    identity?.emailVerified === true &&
-    ownerEmail &&
-    String(identity?.email || "")
-      .trim()
-      .toLowerCase() === ownerEmail
-      ? "dueno"
-      : undefined;
+  // Render gratis puede reiniciar los archivos locales. Los correos del
+  // personal configurados aquí conservan su rol después de ese reinicio,
+  // pero sólo si Firebase ya verificó su correo.
+  const employeeEmails = new Set(
+    String(process.env.TIZA_EMPLOYEE_EMAILS || "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
+  );
+  const configuredRole = (identity) => {
+    if (identity?.emailVerified !== true) return undefined;
+    const email = String(identity?.email || "").trim().toLowerCase();
+    if (ownerEmail && email === ownerEmail) return "dueno";
+    if (employeeEmails.has(email)) return "empleado";
+    return undefined;
+  };
   const reportDay = (value) =>
     new Intl.DateTimeFormat("sv-SE", {
       timeZone: "America/Mexico_City",
